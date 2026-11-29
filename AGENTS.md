@@ -20,7 +20,7 @@ uv run reel-watcher study --input urls.tsv --out-root ./out --run --limit 3
 - `APIFY_TOKEN` is read from the environment only. Never write it to a file, a log, a URL or a commit.
 - Never log in to Instagram, use browser cookies, or automate the Instagram UI. Reel URLs come from the
   user's official data export (`reel-watcher export`) or a plain URL list.
-- Do not commit media, frames, transcripts or study output (`.gitignore` covers `reel-watcher-out/`). No real
+- Do not commit media, frames, transcripts or study output (`.gitignore` covers `out/` and `reel-watcher-out/`). No real
   reel data in tests or examples; use placeholders.
 - Keep analysis local. Do not add a hosted-LLM or paid-API dependency.
 - No em dash characters anywhere (a test enforces it in Python sources).

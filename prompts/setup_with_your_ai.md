@@ -7,9 +7,10 @@ Copy everything below the line into Claude Code, Codex or a similar assistant th
 Set up reel-watcher on this Mac and run it on a small sample. Work in the repo folder you were opened in
 (clone it if needed). Follow `AGENTS.md` and `README.md`.
 
-1. Check this is an Apple Silicon Mac with enough memory (`uname -m` must say arm64; `sysctl hw.memsize`).
-   If it has under 32 GB of RAM, tell me, and set `REEL_WATCHER_VLM` to a smaller `mlx-community` vision
-   model before the first run.
+1. Check this is an Apple Silicon Mac and check installed memory (`uname -m` must say arm64; `sysctl hw.memsize`).
+   Model selection is automatic via `--model-size auto` (default): Macs under 32 GB of RAM pick `small`
+   (`Qwen2.5-VL-7B-Instruct-4bit` + `whisper-small-mlx`), and Macs with 32 GB or more pick `large`
+   (`Qwen3.6-35B-A3B-4bit` + `whisper-large-v3-turbo`). Tell me which preset this Mac will use before the first run.
 2. Install what is missing: `brew install ffmpeg uv`, then `uv sync`. Run `uv run pytest` and show me the result.
 3. Smoke test with no network and no cost: ask me for one mp4 I own, run
    `uv run reel-watcher study --local <file> --out-root ./out`, and summarize `out/study/<name>.json`

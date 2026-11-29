@@ -45,7 +45,7 @@ nav a{margin-right:14px;text-decoration:none}
 .meta{font-size:14px;color:var(--mut);margin:0 0 8px}
 .meta b{color:var(--fg)}
 .detail p{margin:0 0 6px;font-size:15px}
-.fj{font-size:14px;color:var(--mut)}
+.for-you{font-size:14px;color:var(--mut)}
 details{margin-top:6px;font-size:14px}
 summary{cursor:pointer;color:var(--acc);min-height:28px}
 .src{margin:8px 0 0;padding:0;list-style:none}
@@ -140,7 +140,7 @@ def principle(p):
                e(q))
         )
     det = "".join("<p>%s</p>" % e(l) for l in (p.get("detail") or "").split("\n") if l.strip())
-    fj = '<p class="fj">For the user: %s</p>' % e(p["note"]) if p.get("note") else ""
+    for_you = '<p class="for-you">For you: %s</p>' % e(p["note"]) if p.get("note") else ""
     cf = ""
     if p.get("conflicts_with"):
         cf = '<p class="meta">Conflicts with: %s</p>' % ", ".join(
@@ -160,7 +160,7 @@ def principle(p):
            p["n_independent_creators"], "" if p["n_independent_creators"] == 1 else "s",
            p["n_sources"], "" if p["n_sources"] == 1 else "s",
            e(EVIDENCE.get(p.get("best_evidence"), p.get("best_evidence") or "unrated")),
-           det, fj, cf, len(p["sources"]), "".join(srcs))
+           det, for_you, cf, len(p["sources"]), "".join(srcs))
     )
 
 

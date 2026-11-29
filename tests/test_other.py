@@ -47,6 +47,7 @@ def test_advice_renders_example(tmp_path):
     lib = json.load(open("examples/advice_library.json"))
     html = advice_library.render(lib)
     assert "<h1>Advice library</h1>" in html and "creator_a" in html
+    assert '<p class="for-you">For you: ' in html
     out = tmp_path / "a.html"
     assert advice_library.main(["--in", "examples/advice_library.json", "--out", str(out)]) == 0
     assert out.read_text() == html
@@ -54,6 +55,17 @@ def test_advice_renders_example(tmp_path):
 
 def test_no_em_dash_in_repo_sources():
     from pathlib import Path
-    bad = chr(0x2014)
-    for p in list(Path("src").rglob("*.py")) + list(Path("tests").rglob("*.py")):
-        assert bad not in p.read_text(), p
+    bad = (chr(0x2014), chr(0x2013))
+    paths = (
+        list(Path("src").rglob("*.py"))
+        + list(Path("tests").rglob("*.py"))
+        + list(Path("prompts").rglob("*.md"))
+        + list(Path(".github").rglob("*.yml"))
+        + [Path("README.md"), Path("AGENTS.md"), Path("pyproject.toml")]
+    )
+    for p in paths:
+        if not p.exists():
+            continue
+        text = p.read_text(encoding="utf-8")
+        for ch in bad:
+            assert ch not in text, p

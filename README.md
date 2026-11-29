@@ -1,27 +1,42 @@
 # reel-watcher
 
-Made by Jacob Bruce ([Instagram](https://www.instagram.com/itsjakebruce/)).
+[![Tests](https://github.com/jakeb144/reel-watcher/actions/workflows/ci.yml/badge.svg)](https://github.com/jakeb144/reel-watcher/actions/workflows/ci.yml)
 
-You save reels on Instagram and never go back to them. reel-watcher has an AI
-model on your own Mac watch them for you and write down what each one is: the
-hook, the format, the on-screen text, the transcript, the editing tricks, any
-"comment WORD and I'll send you X" giveaway, and a one-line verdict on why it
-works. You end up with one searchable JSON file per reel.
+Built by Jacob Bruce (Founder, [VantageFran](https://vantagefran.ai) | [Instagram](https://www.instagram.com/itsjakebruce/)).
 
-Everything except the media download runs on your machine. No analysis data
-leaves it.
+You save hundreds of Instagram reels to study later and never open them again. `reel-watcher` runs a local Apple Silicon pipeline that watches every saved reel overnight and extracts structured JSON: the spoken and on-screen hook, scene cuts, word-timed transcript, editing techniques, comment/DM giveaways, and a one-line verdict on why it works.
+
+Everything except the media download runs locally on your Mac using MLX and Apple Vision. No analysis data leaves your machine.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Instagram Data Export<br/>saved_posts.json"] --> B["Apify Fetch<br/>spend-capped batch"]
+    B --> C["ffmpeg Scene Cuts<br/>+ Hook Frames"]
+    B --> D["mlx-whisper<br/>word timestamps"]
+    C --> E["Apple Vision OCR<br/>+ 64-bit dhash dedupe"]
+    E --> F["Single Contact Sheet<br/>up to 9 unique tiles"]
+    F --> G["Local MLX VLM<br/>7B or 35B MoE"]
+    D --> H["Synthesis Pass<br/>+ Giveaway Parser"]
+    G --> H
+    H --> I["study/code.json<br/>+ static HTML playbook"]
+```
+
+**Why it is fast and cheap:**
+- **Contact-sheet batching:** Instead of 12+ sequential vision calls per reel, frames are OCR'd with native Apple Vision, deduplicated jointly by perceptual `dhash` and OCR text change, and packed into one labeled contact sheet for a single VLM call (with automatic per-frame fallback if parsing fails).
+- **RAM-aware local models:** Auto-selects `Qwen2.5-VL-7B-Instruct-4bit` + `whisper-small-mlx` under 32 GB RAM, or `Qwen3.6-35B-A3B-4bit` MoE + `whisper-large-v3-turbo` on 32 GB+ Macs.
+- **Built for unattended batches:** Bounded producer/consumer queue, atomic JSON writes, resumable runs (`_failed.jsonl`), dry-run by default, hard per-batch Apify spend caps (~$0.002/reel; $0 for `--local` files), and automatic OCR secret-key redaction before writing to disk.
 
 ## What it does per reel
 
 1. Fetches the video (or carousel slides) through Apify, the only network step.
 2. Cuts the video into key frames (hook frames plus one frame after each scene cut).
 3. Reads on-screen text with Apple Vision OCR.
-4. Merges near-duplicate frames, then asks a local vision model about all the
-   unique frames at once, using one labeled contact sheet (this is the speed trick).
-5. Transcribes speech with word timing (mlx-whisper, `large-v3-turbo`, or `whisper-small` on the small setup).
+4. Merges near-duplicate frames, then asks a local vision model about all the unique frames at once, using one labeled contact sheet.
+5. Transcribes speech with word timing (`mlx-whisper`: `large-v3-turbo` on 32 GB+ Macs, `whisper-small-mlx` below 32 GB).
 6. Detects giveaways: "comment X", "DM me X", "link in bio", and what you get.
-7. Writes `study/<code>.json` and a small hook image. With `--archive DIR` it also
-   keeps the video and every analyzed frame.
+7. Writes `study/<code>.json` and a small hook image. With `--archive DIR` it also keeps the video and every analyzed frame.
 
 ## Hardware
 
@@ -48,7 +63,7 @@ leaves it.
 ## 60-second quickstart
 
 ```bash
-git clone <this repo> reel-watcher && cd reel-watcher
+git clone https://github.com/jakeb144/reel-watcher.git && cd reel-watcher
 brew install ffmpeg uv            # skip what you already have
 uv sync                           # installs MLX, whisper, OCR bindings
 
@@ -147,7 +162,7 @@ speaks to your goals), `REEL_WATCHER_WORKFLOW_RE` (regex of collection names who
 ```
 
 Also written: `study_index.jsonl` (one summary line per reel) and `apify_cost.jsonl`.
-Model output is not guaranteed to be valid or correct: treat `analysis` as a draft, and verify anything that matters.
+Treat model output in `analysis` as a draft and verify quotes or details before publishing.
 
 ## Optional: advice library
 
@@ -156,16 +171,11 @@ principles grouped by topic, each with its sources, an "implement?" checkbox and
 It does not call any model. Have your AI assistant build `library.json` from your `study/*.json` using
 `prompts/build_advice_library.md`; the format is shown in `examples/advice_library.json`.
 
-## Ethics and terms
+## Privacy and responsible use
 
-- Only analyze reels you saved yourself, for your own learning and research.
-- Respect creators. Credit them, do not copy their work, and do not redistribute their videos, frames or transcripts.
-  `--archive` is a private reference shelf, not a library to publish.
-- Scraping can conflict with Instagram's Terms of Use. You are responsible for how you use Apify and for
-  complying with the platform's terms and the law where you live. This tool does not log in to your account
-  and does not use your cookies.
-- Giveaway and offer detection is a convenience. Do not use it to mass-comment or spam creators.
-- Model output can hallucinate, including names and quotes. Do not publish it as fact about a person.
+- `reel-watcher` never logs into Instagram or reads browser cookies. Input comes from Instagram's official data export or a local video file.
+- All OCR, transcription, and VLM analysis run locally on Apple Silicon; OCR output also redacts detected secret keys before writing to disk.
+- Built for personal study and research. Credit creators, do not redistribute scraped media or archives, and respect platform terms and local laws.
 
 ## Development
 

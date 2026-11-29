@@ -799,7 +799,7 @@ def analyze_video(vision, video: Path, work: Path, collections: list[str], meta:
     t_mark = time.time()
     tr_box: dict = {}
     wth = None
-    if TURBO and pr["has_audio"]:  # whisper (mlx) overlaps frame extraction + OCR (CPU/ANE); joined before the VLM call
+    if TURBO and pr["has_audio"]:  # whisper (mlx) overlaps ffmpeg frame extraction (CPU); joined before turbo_visuals to avoid concurrent Metal GPU contention
         def _whisper():
             try:
                 tr_box["tr"] = transcribe_words(video)

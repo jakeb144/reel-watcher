@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 reel-watcher-out/
+out/
 .work/
 *.mp4
 .env
